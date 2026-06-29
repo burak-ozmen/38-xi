@@ -247,7 +247,7 @@ details[open] .xi-collapsible-header::before{content:'▾ ';}
 .standings-table tr.user-row td{background:rgba(232,23,58,0.07);font-weight:700;}
 .standings-table tr.user-row td:first-child{border-left:3px solid var(--accent);}
 .pos-num{width:22px;text-align:center;font-weight:800;font-size:0.73rem;}
-.cl-zone{color:var(--blue);}.el-zone{color:var(--accent2);}.rel-zone{color:#ef4444;}
+.cl-zone{color:var(--blue);}.el-zone{color:var(--accent2);}.ecl-zone{color:#34d399;}.rel-zone{color:#ef4444;}
 .form-dots{display:flex;gap:3px;}
 .fdot{width:7px;height:7px;border-radius:50%;}
 .fw{background:var(--green);}.fd{background:var(--gold);}.fl{background:#ef4444;}
@@ -884,17 +884,19 @@ const LEAGUE_CONFIG={
     name:'La Liga',
     seasonLabel:'La Liga Season',
     champion:'🏆 La Liga Champions!',
-    clMax:4, elMin:5, elMax:6, relMin:18,
+    clMax:4, elMin:5, elMax:6, eclMin:null, eclMax:null, relMin:18,
     clLabel:'Champions League (top 4)',
     elLabel:'Europa League (5–6)',
+    eclLabel:null,
   },
   superlig:{
     name:'Süper Lig',
     seasonLabel:'Süper Lig Season',
     champion:'🏆 Şampiyon!',
-    clMax:2, elMin:3, elMax:5, relMin:18,
+    clMax:2, elMin:3, elMax:4, eclMin:5, eclMax:5, relMin:18,
     clLabel:'Champions League (top 2)',
-    elLabel:'Europa League (3–5)',
+    elLabel:'Europa League (3–4)',
+    eclLabel:'Conference League (5th)',
   },
 };
 function leagueCfg(){return LEAGUE_CONFIG[S.league]||LEAGUE_CONFIG.laliga;}
@@ -1691,8 +1693,8 @@ function renderHistory(){
   const colMap={gk:'#92400e',def:'#1e3a5f',mid:'#14532d',att:'#7f1d1d'};
   const txtMap={gk:'#fde68a',def:'#93c5fd',mid:'#86efac',att:'#fca5a5'};
   const cfg=leagueCfg();
-  const posClass=pos=>pos===1?'p-champion':pos<=cfg.clMax?'p-cl':pos<=cfg.elMax?'p-el':pos>=cfg.relMin?'p-rel':'';
-  const posLabel=pos=>pos===1?'🏆':pos<=cfg.clMax?'UCL':pos<=cfg.elMax?'UEL':pos>=cfg.relMin?'REL':'';
+  const posClass=pos=>pos===1?'p-champion':pos<=cfg.clMax?'p-cl':pos<=cfg.elMax?'p-el':(cfg.eclMax&&pos<=cfg.eclMax)?'p-ecl':pos>=cfg.relMin?'p-rel':'';
+  const posLabel=pos=>pos===1?'🏆':pos<=cfg.clMax?'UCL':pos<=cfg.elMax?'UEL':(cfg.eclMax&&pos<=cfg.eclMax)?'ECL':pos>=cfg.relMin?'REL':'';
   const getOrdLocal=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);};
 
   list.innerHTML=stored.map((e,i)=>{
@@ -1790,7 +1792,7 @@ function buildResults(){
   const userPos=standings.findIndex(t=>t.name==='Your XI')+1;
   const user=standings.find(t=>t.name==='Your XI');
   const cfg=leagueCfg();
-  const posLabel=userPos===1?cfg.champion:userPos<=cfg.clMax?'🔵 Champions League':userPos<=cfg.elMax?'🟠 Europa League':userPos>=cfg.relMin?'🔴 Relegated':'';
+  const posLabel=userPos===1?cfg.champion:userPos<=cfg.clMax?'🔵 Champions League':userPos<=cfg.elMax?'🟠 Europa League':(cfg.eclMax&&userPos<=cfg.eclMax)?'🟢 Conference League':userPos>=cfg.relMin?'🔴 Relegated':'';
   const title=userPos===1?'¡Campeones!':getOrd(userPos)+' Place Finish';
   const subtitle=`Finished <span class="pos-highlight">${getOrd(userPos)}</span> · ${user.pts} pts · ${user.w}W ${user.d}D ${user.l}L${posLabel?' · '+posLabel:''}`;
 
@@ -1850,7 +1852,7 @@ function buildResults(){
 function renderStandings(){
   const rows=S.standings.map((t,i)=>{
     const pos=i+1;
-    const cfg=leagueCfg();const pc=pos<=cfg.clMax?'cl-zone':pos<=cfg.elMax?'el-zone':pos>=cfg.relMin?'rel-zone':'';
+    const cfg=leagueCfg();const pc=pos<=cfg.clMax?'cl-zone':pos<=cfg.elMax?'el-zone':(cfg.eclMax&&pos<=cfg.eclMax)?'ecl-zone':pos>=cfg.relMin?'rel-zone':'';
     const isUser=t.name==='Your XI';
     const gd=t.gf-t.ga;
     const fd=(t.form||[]).map(r=>`<div class="fdot f${r.toLowerCase()}"></div>`).join('');
@@ -1871,6 +1873,7 @@ function renderStandings(){
     <div style="display:flex;gap:16px;margin-top:11px;font-size:0.7rem;color:var(--muted)">
       <span><span style="color:var(--blue)">■</span> ${leagueCfg().clLabel}</span>
       <span><span style="color:var(--accent2)">■</span> ${leagueCfg().elLabel}</span>
+      ${leagueCfg().eclLabel?`<span><span style="color:#34d399">■</span> ${leagueCfg().eclLabel}</span>`:''}
       <span><span style="color:#ef4444">■</span> Relegation (18–20)</span>
     </div>`;
 }
