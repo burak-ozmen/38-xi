@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Football Data Collector</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#0a0a0a;color:#f0f0f0;font-family:'Segoe UI',sans-serif;padding:28px;}
+h1{font-size:1.5rem;font-weight:900;color:#e8173a;margin-bottom:6px;}
+.sub{color:#666;font-size:0.82rem;margin-bottom:28px;}
+
+.league-pick{display:flex;gap:10px;margin-bottom:26px;}
+.league-btn{flex:1;padding:13px;background:#161616;border:2px solid #2a2a2a;color:#888;border-radius:10px;cursor:pointer;font-size:0.9rem;font-weight:700;transition:all 0.15s;text-align:center;}
+.league-btn:hover{border-color:#555;}
+.league-btn.active-laliga{border-color:#e8173a;color:#e8173a;background:rgba(232,23,58,0.07);}
+.league-btn.active-superlig{border-color:#e65c00;color:#e65c00;background:rgba(230,92,0,0.07);}
+
+.card{background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:22px;margin-bottom:20px;}
+.card h2{font-size:0.95rem;font-weight:700;margin-bottom:12px;color:#f0f0f0;}
+.step{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;}
+.step-num{background:#e8173a;color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;flex-shrink:0;margin-top:2px;}
+.step p{font-size:0.83rem;color:#ccc;line-height:1.5;}
+.step code{background:#0a0a0a;border:1px solid #333;padding:2px 7px;border-radius:4px;font-size:0.78rem;color:#22c55e;}
+
+.bookmarklet-wrap{background:#0a0a0a;border:2px dashed #333;border-radius:10px;padding:18px;text-align:center;margin:14px 0;}
+.bookmarklet-wrap p{font-size:0.75rem;color:#666;margin-bottom:10px;}
+.bm-btn{display:inline-block;background:#f59e0b;color:#000;font-weight:800;font-size:0.9rem;padding:10px 22px;border-radius:8px;text-decoration:none;cursor:grab;border:none;}
+.bm-btn:hover{background:#d97706;}
+
+.paste-row{display:flex;gap:12px;margin-bottom:10px;align-items:flex-end;}
+.input-group{flex:1;}
+.input-group label{display:block;font-size:0.7rem;color:#666;margin-bottom:5px;letter-spacing:1px;text-transform:uppercase;}
+.input-group input,.input-group select{width:100%;background:#0a0a0a;border:1px solid #333;color:#f0f0f0;padding:9px 12px;border-radius:7px;font-size:0.85rem;}
+textarea{width:100%;background:#0a0a0a;border:1px solid #333;color:#f0f0f0;padding:12px;border-radius:8px;font-size:0.78rem;height:100px;resize:vertical;margin-top:6px;font-family:monospace;}
+.btn{padding:9px 20px;border:none;border-radius:7px;cursor:pointer;font-weight:700;font-size:0.83rem;}
+.btn-add{background:#22c55e;color:#000;}
+.btn-add:hover{background:#16a34a;}
+.btn-export{background:#3b82f6;color:#fff;margin-right:8px;}
+.btn-export:hover{background:#2563eb;}
+.btn-clear{background:#333;color:#ccc;}
+.btn-clear:hover{background:#444;}
+
+.data-summary{margin-top:18px;}
+.summary-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.summary-header h3{font-size:0.85rem;font-weight:700;}
+.stats{font-size:0.75rem;color:#666;}
+.league-section-label{font-size:0.7rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;padding:6px 0;margin:14px 0 8px;border-bottom:1px solid #222;}
+.league-section-label.lbl-laliga{color:#e8173a;}
+.league-section-label.lbl-superlig{color:#e65c00;}
+.club-block{margin-bottom:14px;}
+.club-title{font-size:0.8rem;font-weight:700;color:#f0f0f0;margin-bottom:6px;}
+.season-row{display:flex;align-items:center;gap:10px;padding:7px 11px;background:#0a0a0a;border-radius:6px;margin-bottom:4px;font-size:0.78rem;}
+.season-badge{background:#f59e0b;color:#000;font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:10px;}
+.player-count{color:#666;}
+.del-btn{margin-left:auto;background:transparent;border:none;color:#666;cursor:pointer;font-size:0.9rem;}
+.del-btn:hover{color:#e8173a;}
+.empty{color:#444;font-size:0.82rem;text-align:center;padding:28px;}
+.toast{position:fixed;bottom:24px;right:24px;background:#22c55e;color:#000;padding:11px 20px;border-radius:8px;font-weight:700;font-size:0.85rem;display:none;z-index:999;}
+</style>
+</head>
+<body>
+
+<h1>Football Data Collector</h1>
+<p class="sub">Collect player data for La Liga and Turkish Süper Lig — then export a single player_data.json.</p>
+
+<!-- League selector -->
+<div class="league-pick">
+  <button class="league-btn active-laliga" id="btn-laliga" onclick="setLeague('laliga')">🇪🇸 La Liga</button>
+  <button class="league-btn" id="btn-superlig" onclick="setLeague('superlig')">🇹🇷 Turkish Süper Lig</button>
+</div>
+
+<!-- Step 1: Bookmarklet -->
+<div class="card">
+  <h2>Step 1 — Add the bookmarklet to your browser</h2>
+  <div class="step">
+    <div class="step-num">1</div>
+    <p>Drag the button below into your <strong>bookmarks bar</strong> (if bar isn't visible: <code>Ctrl+Shift+B</code>)</p>
+  </div>
+  <div class="step">
+    <div class="step-num">2</div>
+    <p id="step2-text">Go to <strong>sofifa.com</strong> or <strong>fifaindex.com</strong>, navigate to a La Liga player list page</p>
+  </div>
+  <div class="step">
+    <div class="step-num">3</div>
+    <p>Click the bookmarklet — it will say <code>Copied X players!</code> then come back here and paste</p>
+  </div>
+  <div class="bookmarklet-wrap">
+    <p>Drag this to your bookmarks bar ↓</p>
+    <a class="bm-btn" id="bookmarklet-link" href="#">⚽ Extract Players</a>
+  </div>
+</div>
+
+<!-- Step 2: Paste -->
+<div class="card">
+  <h2>Step 2 — Set the season, paste the data</h2>
+  <p style="font-size:0.78rem;color:#888;margin-bottom:14px">Club is auto-detected from the data. Just scrape a full league page and paste it all at once.</p>
+  <div class="paste-row">
+    <div class="input-group">
+      <label>Season</label>
+      <select id="inp-season"></select>
+    </div>
+  </div>
+  <label style="font-size:0.7rem;color:#666;letter-spacing:1px;text-transform:uppercase;">Paste extracted data here</label>
+  <textarea id="paste-area" placeholder="Click the bookmarklet on sofifa/fifaindex, then paste here (Ctrl+V)..."></textarea>
+  <div id="paste-preview" style="margin-top:10px;font-size:0.75rem;color:#666;"></div>
+  <br>
+  <button class="btn btn-add" onclick="addData()">+ Add to Collection</button>
+</div>
+
+<!-- Data view -->
+<div class="card">
+  <div class="summary-header">
+    <h2>Collected Data</h2>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-export" onclick="exportJSON()">⬇ Export player_data.json</button>
+      <button class="btn btn-clear" onclick="clearAll()">Clear Current League</button>
+    </div>
+  </div>
+  <div class="stats" id="stats">No data yet.</div>
+  <div class="data-summary" id="data-summary"><div class="empty">No data collected yet — follow the steps above.</div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Bookmarklet code ──
+const bookmarkletCode = `(function(){
+  var KNOWN=['GK','CB','LB','RB','LWB','RWB','CDM','CM','CAM','LM','RM','LW','RW','ST','CF'];
+  var rows=document.querySelectorAll('table tbody tr');
+  if(!rows.length){alert('No player table found on this page.');return;}
+  var players=[];
+  rows.forEach(function(row){
+    var nameEl=row.querySelector('a[href*="/player/"]');
+    if(!nameEl)return;
+    var name=nameEl.textContent.trim();
+    if(!name)return;
+    var rating=65;
+    var els=row.querySelectorAll('span,em,td');
+    for(var i=0;i<els.length;i++){var t=els[i].textContent.trim();if(/^\\d+$/.test(t)&&+t>=40&&+t<=99){rating=+t;break;}}
+    var posEls=row.querySelectorAll('span.pos,a[href*="position"]');
+    var positions=Array.from(posEls).map(function(p){return p.textContent.trim();}).filter(function(p){return KNOWN.indexOf(p)>=0;});
+    if(!positions.length){var txt=row.textContent;positions=KNOWN.filter(function(p){return new RegExp('\\\\b'+p+'\\\\b').test(txt);});}
+    if(!positions.length)positions=['CM'];
+    var clubEl=row.querySelector('a[href*="/team/"]');
+    var club=clubEl?clubEl.textContent.trim():'';
+    var natEl=row.querySelector('img[title],a[href*="nationality"]');
+    var nat=natEl?(natEl.title||natEl.textContent.trim()):'';
+    players.push({name:name,r:rating,pos:positions.slice(0,3),nat:nat,club:club});
+  });
+  if(!players.length){alert('Could not extract players. Try a different page.');return;}
+  navigator.clipboard.writeText(JSON.stringify(players)).then(function(){alert('Copied '+players.length+' players to clipboard! Go back and paste.');}).catch(function(){var ta=document.createElement('textarea');ta.value=JSON.stringify(players);document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);alert('Copied '+players.length+' players!');});
+})();`;
+
+document.getElementById('bookmarklet-link').href = 'javascript:' + bookmarkletCode;
+
+// ── Seasons dropdown ──
+const seasons = [];
+for (let y = 2025; y >= 2005; y--) {
+  seasons.push(`${y}-${String(y+1).slice(2)}`);
+}
+['2004-05','2003-04','2002-03','2001-02','2000-01','1999-00','1998-99','1997-98',
+ '1996-97','1995-96','1994-95','1993-94','1992-93','1991-92','1990-91','1989-90',
+ '1988-89','1987-88','1986-87','1985-86','1984-85','1983-84','1982-83','1981-82',
+ '1980-81'].forEach(s => seasons.push(s));
+const sel = document.getElementById('inp-season');
+seasons.forEach(s => {
+  const o = document.createElement('option');
+  o.value = s; o.textContent = s;
+  sel.appendChild(o);
+});
+
+// ── Club normalisation ──
+const CLUB_MAP_LALIGA = {
+  "fc barcelona":"Barcelona","barcelona":"Barcelona",
+  "real madrid cf":"Real Madrid","real madrid":"Real Madrid",
+  "atlético madrid":"Atlético Madrid","atletico madrid":"Atlético Madrid",
+  "atlético de madrid":"Atlético Madrid","ca osasuna":"Osasuna",
+  "sevilla fc":"Sevilla","sevilla":"Sevilla",
+  "villarreal cf":"Villarreal","villarreal":"Villarreal",
+  "athletic club":"Athletic Bilbao","athletic club de bilbao":"Athletic Bilbao",
+  "valencia cf":"Valencia","valencia":"Valencia",
+  "real betis balompié":"Real Betis","real betis":"Real Betis",
+  "rc celta":"Celta Vigo","celta de vigo":"Celta Vigo","celta vigo":"Celta Vigo",
+  "getafe cf":"Getafe","getafe":"Getafe",
+  "ud almería":"Almería","almería":"Almería","ud almeria":"Almería",
+  "rcd espanyol":"Espanyol","espanyol":"Espanyol",
+  "girona fc":"Girona","girona":"Girona",
+  "ud las palmas":"Las Palmas",
+  "granada cf":"Granada","granada":"Granada",
+  "rcd mallorca":"Mallorca","mallorca":"Mallorca",
+  "levante ud":"Levante","levante":"Levante",
+  "real valladolid cf":"Valladolid","real valladolid":"Valladolid",
+  "sd eibar":"Eibar","eibar":"Eibar",
+  "sd huesca":"Huesca","huesca":"Huesca",
+  "elche cf":"Elche","elche":"Elche",
+  "cádiz cf":"Cádiz","cádiz":"Cádiz",
+  "rayo vallecano":"Rayo Vallecano",
+  "real sociedad":"Real Sociedad",
+  "deportivo de la coruña":"Deportivo","rc deportivo":"Deportivo",
+  "málaga cf":"Málaga","málaga":"Málaga",
+  "real zaragoza":"Zaragoza",
+  "sporting de gijón":"Sporting Gijón",
+};
+
+const CLUB_MAP_SUPERLIG = {
+  "galatasaray sk":"Galatasaray","galatasaray":"Galatasaray",
+  "fenerbahçe sk":"Fenerbahçe","fenerbahce sk":"Fenerbahçe","fenerbahçe":"Fenerbahçe","fenerbahce":"Fenerbahçe",
+  "beşiktaş jk":"Beşiktaş","besiktas jk":"Beşiktaş","beşiktaş":"Beşiktaş","besiktas":"Beşiktaş",
+  "trabzonspor":"Trabzonspor",
+  "istanbul başakşehir":"Başakşehir","istanbul basaksehir":"Başakşehir","başakşehir":"Başakşehir","basaksehir":"Başakşehir",
+  "bursaspor":"Bursaspor",
+  "sivasspor":"Sivasspor",
+  "konyaspor":"Konyaspor",
+  "antalyaspor":"Antalyaspor",
+  "alanyaspor":"Alanyaspor",
+  "kayserispor":"Kayserispor",
+  "gaziantep fk":"Gaziantep FK","gaziantep":"Gaziantep FK",
+  "rizespor":"Rizespor","çaykur rizespor":"Rizespor",
+  "hatayspor":"Hatayspor",
+  "kasımpaşa":"Kasımpaşa","kasimpasa":"Kasımpaşa",
+  "ankaragücü":"Ankaragücü","ankaragucu":"Ankaragücü","mke ankaragücü":"Ankaragücü",
+  "samsunspor":"Samsunspor",
+  "eyüpspor":"Eyüpspor","eyupspor":"Eyüpspor",
+  "adana demirspor":"Adana Demirspor",
+  "bodrumspor":"Bodrumspor",
+  "göztepe":"Göztepe","goztepe":"Göztepe","göztepe sk":"Göztepe",
+  "eskişehirspor":"Eskişehirspor",
+  "akhisar belediyespor":"Akhisar",
+  "osmanlıspor":"Osmanlıspor",
+  "medipol başakşehir":"Başakşehir",
+};
+
+let currentLeague = 'laliga';
+
+function setLeague(league) {
+  currentLeague = league;
+  document.getElementById('btn-laliga').className = 'league-btn' + (league==='laliga'?' active-laliga':'');
+  document.getElementById('btn-superlig').className = 'league-btn' + (league==='superlig'?' active-superlig':'');
+  document.getElementById('step2-text').innerHTML = league === 'laliga'
+    ? 'Go to <strong>sofifa.com</strong> or <strong>fifaindex.com</strong>, navigate to a <strong>La Liga</strong> player list page'
+    : 'Go to <strong>sofifa.com</strong> or <strong>fifaindex.com</strong>, navigate to a <strong>Süper Lig</strong> player list page';
+  renderSummary();
+}
+
+function normClub(raw) {
+  const map = currentLeague === 'laliga' ? CLUB_MAP_LALIGA : CLUB_MAP_SUPERLIG;
+  return map[raw.trim().toLowerCase()] || raw.trim();
+}
+
+function cleanName(name) {
+  return name.replace(/^\d{1,2}\s+/, '').trim();
+}
+
+// ── Data storage (separate per league) ──
+function getData() {
+  return JSON.parse(localStorage.getItem(currentLeague + '_data') || '{}');
+}
+function saveData(d) {
+  localStorage.setItem(currentLeague + '_data', JSON.stringify(d));
+}
+
+renderSummary();
+
+// Live preview
+document.getElementById('paste-area').addEventListener('input', function() {
+  const raw = this.value.trim();
+  const preview = document.getElementById('paste-preview');
+  if (!raw) { preview.textContent = ''; return; }
+  try {
+    const players = JSON.parse(raw);
+    if (!Array.isArray(players)) throw new Error();
+    const byClub = {};
+    players.forEach(p => { const c = normClub(p.club || 'Unknown'); byClub[c] = (byClub[c]||0)+1; });
+    const lines = Object.entries(byClub).map(([c,n]) => `${c} (${n})`).join(' · ');
+    preview.innerHTML = `<span style="color:#22c55e">✓ ${players.length} players detected:</span> ${lines}`;
+  } catch(e) {
+    preview.innerHTML = '<span style="color:#ef4444">⚠ Could not parse — make sure you used the bookmarklet</span>';
+  }
+});
+
+function addData() {
+  const season = document.getElementById('inp-season').value;
+  const raw = document.getElementById('paste-area').value.trim();
+  if (!raw) { showToast('Paste the extracted data first', 'error'); return; }
+  let players;
+  try { players = JSON.parse(raw); if (!Array.isArray(players)) throw new Error(); }
+  catch(e) { showToast('Invalid data — use the bookmarklet to extract', 'error'); return; }
+
+  const allData = getData();
+  const byClub = {};
+  players.forEach(p => {
+    if (!p.name || p.r < 40) return;
+    const club = normClub(p.club || 'Unknown');
+    const name = cleanName(p.name);
+    if (!byClub[club]) byClub[club] = [];
+    byClub[club].push({ name, r: p.r, pos: (p.pos||['CM']).slice(0,3), nat: p.nat || '' });
+  });
+
+  let totalAdded = 0;
+  Object.entries(byClub).forEach(([club, newPlayers]) => {
+    newPlayers.sort((a,b) => b.r - a.r);
+    newPlayers = newPlayers.slice(0, 25);
+    if (!allData[club]) allData[club] = {};
+    const existing = allData[club][season] || [];
+    const names = new Set(existing.map(p => p.name));
+    newPlayers.forEach(p => { if (!names.has(p.name)) existing.push(p); });
+    existing.sort((a,b) => b.r - a.r);
+    allData[club][season] = existing.slice(0, 25);
+    totalAdded += newPlayers.length;
+  });
+
+  saveData(allData);
+  document.getElementById('paste-area').value = '';
+  document.getElementById('paste-preview').textContent = '';
+  renderSummary();
+  showToast(`Added ${totalAdded} players across ${Object.keys(byClub).length} clubs — ${season}`);
+}
+
+function renderSummary() {
+  const allData = getData();
+  const clubs = Object.keys(allData);
+  let totalSeasons = 0, totalPlayers = 0;
+  clubs.forEach(c => { Object.values(allData[c]).forEach(s => { totalSeasons++; totalPlayers += s.length; }); });
+  document.getElementById('stats').textContent = `${clubs.length} clubs · ${totalSeasons} seasons · ${totalPlayers} players (${currentLeague === 'laliga' ? 'La Liga' : 'Süper Lig'})`;
+
+  const div = document.getElementById('data-summary');
+  if (!clubs.length) { div.innerHTML = '<div class="empty">No data collected yet for this league.</div>'; return; }
+  div.innerHTML = clubs.sort().map(club => `
+    <div class="club-block">
+      <div class="club-title">${club}</div>
+      ${Object.entries(allData[club]).sort((a,b)=>b[0].localeCompare(a[0])).map(([season, players]) => `
+        <div class="season-row">
+          <span class="season-badge">${season}</span>
+          <span class="player-count">${players.length} players · Top: ${players[0]?.name} (${players[0]?.r})</span>
+          <button class="del-btn" onclick="deleteSeason('${club}','${season}')" title="Delete">✕</button>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+function deleteSeason(club, season) {
+  if (!confirm(`Delete ${club} ${season}?`)) return;
+  const allData = getData();
+  delete allData[club][season];
+  if (!Object.keys(allData[club]).length) delete allData[club];
+  saveData(allData);
+  renderSummary();
+}
+
+function exportJSON() {
+  const laliga = JSON.parse(localStorage.getItem('laliga_data') || '{}');
+  const superlig = JSON.parse(localStorage.getItem('superlig_data') || '{}');
+  if (!Object.keys(laliga).length && !Object.keys(superlig).length) {
+    showToast('No data to export', 'error'); return;
+  }
+  const stripClub = data => {
+    const out = {};
+    Object.entries(data).forEach(([club, seasons]) => {
+      out[club] = {};
+      Object.entries(seasons).forEach(([season, players]) => {
+        out[club][season] = players.map(({club: _c, ...rest}) => rest);
+      });
+    });
+    return out;
+  };
+  const combined = { laliga: stripClub(laliga), superlig: stripClub(superlig) };
+  const blob = new Blob([JSON.stringify(combined, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'player_data.json';
+  a.click();
+  showToast('Downloaded player_data.json!');
+}
+
+function clearAll() {
+  if (!confirm(`Clear ALL ${currentLeague === 'laliga' ? 'La Liga' : 'Süper Lig'} data?`)) return;
+  localStorage.removeItem(currentLeague + '_data');
+  renderSummary();
+}
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = type === 'error' ? '#ef4444' : '#22c55e';
+  t.style.color = type === 'error' ? '#fff' : '#000';
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2500);
+}
+</script>
+</body>
+</html>
