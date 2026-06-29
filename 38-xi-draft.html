@@ -375,7 +375,7 @@ details[open] .xi-collapsible-header::before{content:'▾ ';}
     <div class="xi-player-list" id="xi-player-list"></div>
     <div class="ticker-top">
       <div>
-        <h3>La Liga Season</h3>
+        <h3 id="ticker-season-label"></h3>
         <div class="ticker-record" id="ticker-record">0W 0D 0L · <span class="pts">0 pts</span></div>
       </div>
       <button class="skip-btn" id="skip-btn">Skip →</button>
@@ -878,6 +878,26 @@ const LEAGUE_TEAMS={
   ],
 };
 const LALIGA_TEAMS=LEAGUE_TEAMS.laliga;
+
+const LEAGUE_CONFIG={
+  laliga:{
+    name:'La Liga',
+    seasonLabel:'La Liga Season',
+    champion:'🏆 La Liga Champions!',
+    clMax:4, elMin:5, elMax:6, relMin:18,
+    clLabel:'Champions League (top 4)',
+    elLabel:'Europa League (5–6)',
+  },
+  superlig:{
+    name:'Süper Lig',
+    seasonLabel:'Süper Lig Season',
+    champion:'🏆 Şampiyon!',
+    clMax:2, elMin:3, elMax:5, relMin:18,
+    clLabel:'Champions League (top 2)',
+    elLabel:'Europa League (3–5)',
+  },
+};
+function leagueCfg(){return LEAGUE_CONFIG[S.league]||LEAGUE_CONFIG.laliga;}
 
 // ═══════════════════════════
 // STATE
@@ -1535,7 +1555,7 @@ function renderTickerRight(avg){
     <div class="xi-player-list" id="xi-player-list">${xiRows}</div>
     <div class="ticker-top">
       <div>
-        <h3 style="margin:0 0 2px">La Liga Season</h3>
+        <h3 style="margin:0 0 2px">${leagueCfg().seasonLabel}</h3>
         <div class="ticker-record" id="ticker-record">0W 0D 0L · <span class="pts">0 pts</span></div>
       </div>
       <button class="skip-btn" id="skip-btn">Skip →</button>
@@ -1650,8 +1670,9 @@ function renderHistory(){
 
   const colMap={gk:'#92400e',def:'#1e3a5f',mid:'#14532d',att:'#7f1d1d'};
   const txtMap={gk:'#fde68a',def:'#93c5fd',mid:'#86efac',att:'#fca5a5'};
-  const posClass=pos=>pos===1?'p-champion':pos<=4?'p-cl':pos<=6?'p-el':pos>=18?'p-rel':'';
-  const posLabel=pos=>pos===1?'🏆':pos<=4?'UCL':pos<=6?'UEL':pos>=18?'REL':'';
+  const cfg=leagueCfg();
+  const posClass=pos=>pos===1?'p-champion':pos<=cfg.clMax?'p-cl':pos<=cfg.elMax?'p-el':pos>=cfg.relMin?'p-rel':'';
+  const posLabel=pos=>pos===1?'🏆':pos<=cfg.clMax?'UCL':pos<=cfg.elMax?'UEL':pos>=cfg.relMin?'REL':'';
   const getOrdLocal=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);};
 
   list.innerHTML=stored.map((e,i)=>{
@@ -1748,7 +1769,8 @@ function buildResults(){
   const standings=S.standings;
   const userPos=standings.findIndex(t=>t.name==='Your XI')+1;
   const user=standings.find(t=>t.name==='Your XI');
-  const posLabel=userPos===1?'🏆 La Liga Champions!':userPos<=4?'🔵 Champions League':userPos<=6?'🟠 Europa League':userPos>=18?'🔴 Relegated':'';
+  const cfg=leagueCfg();
+  const posLabel=userPos===1?cfg.champion:userPos<=cfg.clMax?'🔵 Champions League':userPos<=cfg.elMax?'🟠 Europa League':userPos>=cfg.relMin?'🔴 Relegated':'';
   const title=userPos===1?'¡Campeones!':getOrd(userPos)+' Place Finish';
   const subtitle=`Finished <span class="pos-highlight">${getOrd(userPos)}</span> · ${user.pts} pts · ${user.w}W ${user.d}D ${user.l}L${posLabel?' · '+posLabel:''}`;
 
@@ -1808,7 +1830,7 @@ function buildResults(){
 function renderStandings(){
   const rows=S.standings.map((t,i)=>{
     const pos=i+1;
-    const pc=pos<=4?'cl-zone':pos<=6?'el-zone':pos>=18?'rel-zone':'';
+    const cfg=leagueCfg();const pc=pos<=cfg.clMax?'cl-zone':pos<=cfg.elMax?'el-zone':pos>=cfg.relMin?'rel-zone':'';
     const isUser=t.name==='Your XI';
     const gd=t.gf-t.ga;
     const fd=(t.form||[]).map(r=>`<div class="fdot f${r.toLowerCase()}"></div>`).join('');
@@ -1827,8 +1849,8 @@ function renderStandings(){
       <th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th>
     </tr></thead><tbody>${rows}</tbody></table>
     <div style="display:flex;gap:16px;margin-top:11px;font-size:0.7rem;color:var(--muted)">
-      <span><span style="color:var(--blue)">■</span> Champions League (top 4)</span>
-      <span><span style="color:var(--accent2)">■</span> Europa League (5–6)</span>
+      <span><span style="color:var(--blue)">■</span> ${leagueCfg().clLabel}</span>
+      <span><span style="color:var(--accent2)">■</span> ${leagueCfg().elLabel}</span>
       <span><span style="color:#ef4444">■</span> Relegation (18–20)</span>
     </div>`;
 }
